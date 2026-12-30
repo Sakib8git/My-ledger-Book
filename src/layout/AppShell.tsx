@@ -3,7 +3,7 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
-  PiggyBank,
+  HandCoins,
   Plus,
   ReceiptText,
   Repeat,
@@ -32,7 +32,7 @@ interface NavItem {
 const NAV: NavItem[] = [
   { route: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { route: 'expenses', label: 'Expenses', icon: ReceiptText },
-  { route: 'savings', label: 'Savings', icon: PiggyBank },
+  { route: 'savings', label: 'Savings', icon: HandCoins },
   { route: 'budgets', label: 'Budgets', icon: Target },
   { route: 'recurring', label: 'Recurring', icon: Repeat },
   { route: 'reports', label: 'Reports', icon: BarChart3 },

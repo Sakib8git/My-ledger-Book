@@ -6,7 +6,7 @@ import {
   Hash,
   Landmark,
   Pencil,
-  PiggyBank,
+  HandCoins,
   Plus,
   ReceiptText,
   Repeat,
@@ -121,7 +121,7 @@ export function DashboardPage() {
         </StatTile>
         <StatTile
           label="Total accumulated savings"
-          icon={<PiggyBank className="size-4" />}
+          icon={<HandCoins className="size-4" />}
           value={formatMoney(summary.accumulatedSavings)}
           caption={
             summary.netSaved !== 0

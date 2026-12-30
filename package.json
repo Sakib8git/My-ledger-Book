@@ -14,6 +14,7 @@
     "dev:emulator": "vite --mode emulator --port 5180 --strictPort",
     "emulators": "firebase emulators:start --only auth --project demo-ledger-book",
     "test:integration": "vitest run server/mongo.integration.test.ts",
+    "set-mongodb-password": "node scripts/set-mongodb-password.mjs",
     "deploy:storage-rules": "firebase deploy --only storage --project ledger-book-e6786"
   },
   "dependencies": {

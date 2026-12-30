@@ -76,8 +76,10 @@ describe.skipIf(!configured)('MongoDB Atlas integration (ledger_book_test)', () 
   }, 30_000);
 
   it('imports idempotently and deletes only the caller’s data', async () => {
-    const first = await store.importData(bob, undefined, sample());
-    const second = await store.importData(bob, undefined, sample());
+    // The same browser data imported twice (sample() creates new random ids on every call).
+    const browserData = sample();
+    const first = await store.importData(bob, undefined, browserData);
+    const second = await store.importData(bob, undefined, browserData);
     expect(first.added.expenses).toBe(3);
     expect(second.added.expenses).toBe(0);
     await store.deleteAll(bob);

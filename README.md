@@ -97,6 +97,8 @@ netlify/      Netlify Function (functions/api.ts) → server/web.ts, serving /ap
 
 Only `VITE_`-prefixed variables reach the browser bundle. The build was checked to contain no server variables.
 
+**Setting the database password.** Run `npm run set-mongodb-password`. It asks for the `ledger_book_app` password at a hidden prompt, percent-encodes special characters (`@ : / ? # %` …) as MongoDB requires, and tests the login against Atlas. It saves to `MONGODB_URI` in `.env.local` only if Atlas accepts the password. Restart `npm run dev` afterwards, because server variables are read at startup.
+
 **No Firebase Admin private key and no `NEXTAUTH_SECRET`.** The server verifies Firebase ID tokens against Google's published public keys, which needs only the project ID. There is no service-account key to store, rotate or leak. Sessions are Firebase's own: they persist across refreshes and the client refreshes tokens automatically. A service-account key is only needed later for admin-only tasks (such as deleting users from the server); keep it in a server-side variable if so.
 
 ### Security model

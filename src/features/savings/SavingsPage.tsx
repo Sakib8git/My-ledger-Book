@@ -5,7 +5,7 @@ import {
   Flag,
   History,
   Pencil,
-  PiggyBank,
+  HandCoins,
   Plus,
   Scale,
   Trash2,
@@ -116,7 +116,7 @@ export function SavingsPage() {
         />
         <StatTile
           label="Total accumulated savings"
-          icon={<PiggyBank className="size-4" />}
+          icon={<HandCoins className="size-4" />}
           value={formatMoney(s.accumulatedSavings)}
           caption={`As of the end of ${formatMonth(month, 'short')}`}
         />
@@ -236,7 +236,7 @@ export function SavingsPage() {
         {transactions.length === 0 ? (
           <EmptyState
             compact
-            icon={<PiggyBank className="size-5" />}
+            icon={<HandCoins className="size-5" />}
             title={scope === 'month' ? `Nothing moved to savings in ${formatMonth(month)}` : 'No savings recorded yet'}
             description="Money only counts as saved when you record it here, so your remaining balance and savings never overlap."
             action={
