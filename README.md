@@ -140,7 +140,9 @@ The live site is **https://my-ledger-book.netlify.app**. `netlify.toml` builds `
 
 1. **Environment variables** (Netlify → Project configuration → Environment variables):
    - `MONGODB_DB_NAME`, `FIREBASE_PROJECT_ID` and all `VITE_FIREBASE_*` values are already set.
-   - Add `MONGODB_URI` yourself and tick **Contains secret values**. Never set `LEDGER_STORE` or any emulator variable there.
+   - `MONGODB_URI` is set for the **production** context only. Run `npm run netlify:set-mongodb-uri` to copy it from `.env.local` without printing it; it updates the existing variable rather than creating a duplicate.
+   - The Free plan can't store secret variables: they need explicit scopes, which is a paid feature. So it's a normal server-side variable, which still never reaches the browser. On a paid plan, run the helper without `--not-secret` to store it as a secret.
+   - Never set `LEDGER_STORE` or any emulator variable there.
 2. **Deploy from this folder:** run `npx netlify-cli deploy --build --prod`. The build runs locally, so the `VITE_FIREBASE_*` values come from Netlify's variables, or else from `.env.local`.
    - To deploy on every push instead, connect the GitHub repository under Project configuration → Build & deploy.
 3. **Visitor access:** production is public; preview and draft deploys still require a Netlify team login.
