@@ -1,0 +1,43 @@
+{
+  "name": "ledger-book",
+  "private": true,
+  "version": "1.1.0",
+  "description": "Personal finance & expense tracker with savings, budgets, recurring expenses and monthly reports.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc -b",
+    "dev:emulator": "vite --mode emulator --port 5180 --strictPort",
+    "emulators": "firebase emulators:start --only auth --project demo-ledger-book",
+    "test:integration": "vitest run server/mongo.integration.test.ts",
+    "deploy:storage-rules": "firebase deploy --only storage --project ledger-book-e6786"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "^6.0.1",
+    "@fontsource-variable/manrope": "^6.0.0",
+    "@fontsource-variable/noto-sans-bengali": "^6.0.0",
+    "firebase": "^13.5.1",
+    "jose": "^6.3.1",
+    "lucide-react": "^1.96.0",
+    "mongodb": "^7.10.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "recharts": "^3.11.3"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "firebase-tools": "^16.0.1",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}
