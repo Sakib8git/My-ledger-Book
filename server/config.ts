@@ -33,7 +33,8 @@ function value(env: Env, name: string): string | undefined {
 }
 
 export function readServerConfig(env: Env = process.env): ServerConfig {
-  const isProduction = env.NODE_ENV === 'production' || Boolean(env.VERCEL);
+  // Hosted functions (Vercel, Netlify, any AWS Lambda) always count as production.
+  const isProduction = env.NODE_ENV === 'production' || Boolean(env.VERCEL || env.NETLIFY || env.AWS_LAMBDA_FUNCTION_NAME);
   const store = env.LEDGER_STORE === 'memory' ? 'memory' : 'mongo';
   const authEmulatorHost = value(env, 'FIREBASE_AUTH_EMULATOR_HOST');
 

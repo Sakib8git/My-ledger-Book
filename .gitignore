@@ -13,6 +13,7 @@ serviceAccount*.json
 
 # Tooling
 .vercel
+.netlify
 .firebase
 firebase-debug.log*
 tsconfig.tsbuildinfo

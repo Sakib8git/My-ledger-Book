@@ -67,6 +67,11 @@ describe('server configuration', () => {
     expect(() =>
       readServerConfig({ VERCEL: '1', FIREBASE_AUTH_EMULATOR_HOST: '127.0.0.1:9099', FIREBASE_PROJECT_ID: 'p', MONGODB_URI: 'mongodb+srv://u:p@h/x' }),
     ).toThrow(/never be set in production/);
+    // Netlify Functions run on AWS Lambda.
+    expect(() => readServerConfig({ NETLIFY: 'true', LEDGER_STORE: 'memory', FIREBASE_PROJECT_ID: 'p' })).toThrow(/development only/);
+    expect(() =>
+      readServerConfig({ AWS_LAMBDA_FUNCTION_NAME: 'api', LEDGER_STORE: 'memory', FIREBASE_PROJECT_ID: 'p' }),
+    ).toThrow(/development only/);
   });
 
   it('reports missing variables by name and treats placeholders as missing', () => {

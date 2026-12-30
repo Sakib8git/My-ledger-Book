@@ -1,40 +1,8 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { handleApi, type ApiDeps } from './api';
-import { createTokenVerifier } from './auth';
-import { ConfigError, readServerConfig } from './config';
-import { connectMongo } from './mongoPersistence';
-import { MemoryPersistence } from './persistence';
-import { FinanceStore } from './store';
+import { handleApi } from './api';
+import { loadDeps, MAX_BODY_BYTES } from './deps';
 
-/**
- * Node adapter used by both the Vite dev server (see vite.config.ts) and the Vercel
- * functions in /api. Secrets are read from process.env on the server only.
- */
-
-const MAX_BODY_BYTES = 5 * 1024 * 1024;
-
-// The database connection lives on globalThis (see connectMongo); the API objects are
-// per module instance, so editing server code in development takes effect immediately.
-const memory = globalThis as unknown as { __ledgerMemory?: MemoryPersistence };
-let depsPromise: Promise<ApiDeps> | undefined;
-
-async function createDeps(): Promise<ApiDeps> {
-  const config = readServerConfig();
-  const persistence = config.store === 'memory' ? (memory.__ledgerMemory ??= new MemoryPersistence()) : await connectMongo(config);
-  return {
-    store: new FinanceStore(persistence),
-    verifyToken: createTokenVerifier({ projectId: config.firebaseProjectId, emulator: Boolean(config.authEmulatorHost) }),
-    log: (message, error) => console.error(`[ledger-api] ${message}`, error),
-  };
-}
-
-function getDeps(): Promise<ApiDeps> {
-  depsPromise ??= createDeps().catch((error) => {
-    depsPromise = undefined; // retry on the next request (e.g. after fixing .env.local)
-    throw error;
-  });
-  return depsPromise;
-}
+/** Node adapter used by the Vite dev server (see vite.config.ts) and the Vercel functions in /api. */
 
 class BodyTooLarge extends Error {}
 
@@ -76,18 +44,9 @@ export async function handleNodeRequest(req: IncomingMessage, res: ServerRespons
     }
   }
 
-  let deps: ApiDeps;
-  try {
-    deps = await getDeps();
-  } catch (error) {
-    if (error instanceof ConfigError) {
-      // Names of missing variables only — never their values.
-      return send(res, 503, { error: error.message, missing: error.missing });
-    }
-    console.error('[ledger-api] Could not connect to the database', error);
-    return send(res, 503, { error: 'The database is unavailable. Check MONGODB_URI and Atlas network access.' });
-  }
+  const loaded = await loadDeps();
+  if (!loaded.ok) return send(res, loaded.status, loaded.body);
 
-  const result = await handleApi({ method: req.method ?? 'GET', url, headers: req.headers, body }, deps);
+  const result = await handleApi({ method: req.method ?? 'GET', url, headers: req.headers, body }, loaded.deps);
   send(res, result.status, result.body);
 }

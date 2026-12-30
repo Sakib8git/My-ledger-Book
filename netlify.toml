@@ -1,0 +1,23 @@
+# Netlify: static Vite build plus one function for the /api routes.
+# Environment variables are set in Netlify (Site configuration → Environment variables),
+# never in this file. See README → "Deploying to Netlify".
+
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+[functions]
+  node_bundler = "esbuild"
+  # Ship the MongoDB driver as a regular dependency instead of bundling it
+  # (it loads optional native modules at runtime).
+  external_node_modules = ["mongodb"]
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "DENY"
+    Referrer-Policy = "strict-origin-when-cross-origin"

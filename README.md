@@ -68,8 +68,10 @@ src/
               schema.ts validates every payload, in the browser and on the server
   state/      AuthProvider (Firebase Auth), FinanceProvider, CloudContext, router
   features/   one folder per section, plus auth/ (sign-in) and migration/ (local import)
-server/       API: auth.ts (token verification), store.ts, mongoPersistence.ts, api.ts, node.ts
+server/       API: auth.ts (token verification), store.ts, mongoPersistence.ts, api.ts
+              deps.ts (shared setup) · node.ts (Node adapter) · web.ts (Request/Response adapter)
 api/          Vercel serverless functions → server/node.ts
+netlify/      Netlify Function (functions/api.ts) → server/web.ts, serving /api/*
 ```
 
 ## Accounts and cloud backend
@@ -129,6 +131,19 @@ After signing in, if this browser still holds data from before accounts, a banne
    - Vercel Secure Compute (paid, static IPs): allow only those IPs.
    - Allow `0.0.0.0/0` while relying on the strong, least-privilege database password. Common for serverless apps, but a deliberate trade-off.
    - Host the API somewhere with a static IP.
+
+### Deploying (Netlify)
+
+The live site is **https://my-ledger-book.netlify.app**. `netlify.toml` builds `dist/` and serves every `/api/*` route from `netlify/functions/api.ts`, with the same security headers as Vercel.
+
+1. **Environment variables** (Netlify → Project configuration → Environment variables):
+   - `MONGODB_DB_NAME`, `FIREBASE_PROJECT_ID` and all `VITE_FIREBASE_*` values are already set.
+   - Add `MONGODB_URI` yourself and tick **Contains secret values**. Never set `LEDGER_STORE` or any emulator variable there.
+2. **Deploy from this folder:** run `npx netlify-cli deploy --build --prod`. The build runs locally, so the `VITE_FIREBASE_*` values come from Netlify's variables, or else from `.env.local`.
+   - To deploy on every push instead, connect the GitHub repository under Project configuration → Build & deploy.
+3. **Visitor access:** production is public; preview and draft deploys still require a Netlify team login.
+4. **Atlas network access:** Netlify Functions have no fixed outbound IPs (static IPs are Enterprise-only). Allowing `0.0.0.0/0` is the same deliberate trade-off as described for Vercel above.
+5. **Firebase:** email/password sign-in works on any domain. If you later add Google sign-in or email links, add `my-ledger-book.netlify.app` under Authentication → Settings → Authorized domains.
 
 ### Firebase Storage (later)
 
