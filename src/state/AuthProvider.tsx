@@ -1,8 +1,10 @@
 import {
   createUserWithEmailAndPassword,
+  GoogleAuthProvider,
   onAuthStateChanged,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
+  signInWithPopup,
   signOut as firebaseSignOut,
   updateProfile,
   type User,
@@ -16,6 +18,8 @@ interface AuthContextValue {
   state: AuthState;
   signIn: (email: string, password: string) => Promise<void>;
   signUp: (email: string, password: string, displayName?: string) => Promise<void>;
+  /** Signs in with Google, creating the account on first use. */
+  signInWithGoogle: () => Promise<void>;
   signOut: () => Promise<void>;
   sendPasswordReset: (email: string) => Promise<void>;
   /** Fresh Firebase ID token for API calls (refreshed automatically when near expiry). */
@@ -23,6 +27,12 @@ interface AuthContextValue {
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
+
+/** The person closed or replaced the Google window: not an error worth showing. */
+export function isAuthCancellation(error: unknown): boolean {
+  const code = (error as { code?: string })?.code;
+  return code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request' || code === 'auth/user-cancelled';
+}
 
 /** Firebase error codes → messages a person can act on. */
 export function authErrorMessage(error: unknown): string {
@@ -44,7 +54,15 @@ export function authErrorMessage(error: unknown): string {
     case 'auth/network-request-failed':
       return 'Couldn’t reach the sign-in service. Check your connection.';
     case 'auth/operation-not-allowed':
-      return 'Email sign-in isn’t enabled for this Firebase project.';
+      return 'This sign-in method isn’t enabled for this Firebase project.';
+    case 'auth/popup-blocked':
+      return 'Your browser blocked the Google sign-in window. Allow pop-ups for this site, then try again.';
+    case 'auth/account-exists-with-different-credential':
+      return 'This email already has an account with a different sign-in method. Sign in with your email and password.';
+    case 'auth/unauthorized-domain':
+      return 'Google sign-in isn’t allowed on this domain yet. Add it under Firebase → Authentication → Settings → Authorized domains.';
+    case 'auth/internal-error':
+      return 'Google sign-in couldn’t finish. Please try again.';
     case 'auth/user-disabled':
       return 'This account has been disabled.';
     default:
@@ -69,6 +87,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (displayName?.trim()) await updateProfile(credential.user, { displayName: displayName.trim() });
   }, []);
 
+  const signInWithGoogle = useCallback(async () => {
+    const provider = new GoogleAuthProvider();
+    // Always show the account chooser, so people with several Google accounts can pick one.
+    provider.setCustomParameters({ prompt: 'select_account' });
+    // A popup rather than a redirect: redirects break in browsers that block third-party
+    // storage when the app isn't served from the Firebase auth domain.
+    await signInWithPopup(getFirebaseAuth(), provider);
+  }, []);
+
   const signOut = useCallback(async () => {
     await firebaseSignOut(getFirebaseAuth());
   }, []);
@@ -84,8 +111,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ state, signIn, signUp, signOut, sendPasswordReset, getIdToken }),
-    [state, signIn, signUp, signOut, sendPasswordReset, getIdToken],
+    () => ({ state, signIn, signUp, signInWithGoogle, signOut, sendPasswordReset, getIdToken }),
+    [state, signIn, signUp, signInWithGoogle, signOut, sendPasswordReset, getIdToken],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

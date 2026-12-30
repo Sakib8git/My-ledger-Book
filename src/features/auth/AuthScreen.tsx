@@ -2,7 +2,7 @@ import { Eye, EyeOff, Lock, Mail, ShieldCheck, User } from 'lucide-react';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { Button } from '../../components/ui/Button';
 import { Field, TextInput } from '../../components/ui/fields';
-import { authErrorMessage, useAuth } from '../../state/AuthProvider';
+import { authErrorMessage, isAuthCancellation, useAuth } from '../../state/AuthProvider';
 
 type Mode = 'signIn' | 'signUp' | 'reset';
 
@@ -57,6 +57,33 @@ function PasswordInput({ id, value, onChange, autoComplete, invalid, describedBy
   );
 }
 
+/** Google's multicolour "G" mark, as used on Sign in with Google buttons. */
+function GoogleMark() {
+  return (
+    <svg viewBox="0 0 48 48" className="size-[18px] shrink-0" aria-hidden>
+      <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
+      <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
+      <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
+      <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
+    </svg>
+  );
+}
+
+/** Google's dark-theme sign-in button (#131314 fill, #8E918F outline, #E3E3E3 text). */
+function GoogleButton({ label, onClick, disabled }: { label: string; onClick: () => void; disabled: boolean }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      className="flex h-12 w-full items-center justify-center gap-3 rounded-xl border border-[#8e918f] bg-[#131314] px-4 text-[15px] font-medium text-[#e3e3e3] transition-colors hover:bg-[#1f1f21] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal disabled:cursor-not-allowed disabled:opacity-60"
+    >
+      <GoogleMark />
+      {label}
+    </button>
+  );
+}
+
 function IconInput({ icon, ...props }: { icon: ReactNode } & React.InputHTMLAttributes<HTMLInputElement>) {
   return (
     <div className="relative">
@@ -67,7 +94,7 @@ function IconInput({ icon, ...props }: { icon: ReactNode } & React.InputHTMLAttr
 }
 
 export function AuthScreen() {
-  const { signIn, signUp, sendPasswordReset } = useAuth();
+  const { signIn, signUp, signInWithGoogle, sendPasswordReset } = useAuth();
   const [mode, setMode] = useState<Mode>('signIn');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -77,6 +104,7 @@ export function AuthScreen() {
   const [formError, setFormError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [googleBusy, setGoogleBusy] = useState(false);
 
   const switchMode = (next: Mode) => {
     setMode(next);
@@ -120,6 +148,20 @@ export function AuthScreen() {
     }
   };
 
+  const continueWithGoogle = async () => {
+    setErrors({});
+    setFormError(null);
+    setNotice(null);
+    setGoogleBusy(true);
+    try {
+      await signInWithGoogle();
+    } catch (error) {
+      if (!isAuthCancellation(error)) setFormError(authErrorMessage(error));
+    } finally {
+      setGoogleBusy(false);
+    }
+  };
+
   const titles: Record<Mode, [string, string]> = {
     signIn: ['Welcome back', 'Sign in to your ledger.'],
     signUp: ['Create your account', 'Your finances, stored securely and synced across devices.'],
@@ -135,7 +177,24 @@ export function AuthScreen() {
           <h1 className="font-display text-[26px] font-bold tracking-tight text-fg">{titles[mode][0]}</h1>
           <p className="mt-1.5 text-sm text-fg-2">{titles[mode][1]}</p>
 
-          <form onSubmit={submit} noValidate className="mt-6 space-y-4">
+          {mode !== 'reset' && (
+            <>
+              <div className="mt-6">
+                <GoogleButton
+                  label={googleBusy ? 'Waiting for Google…' : mode === 'signUp' ? 'Sign up with Google' : 'Sign in with Google'}
+                  onClick={() => void continueWithGoogle()}
+                  disabled={busy || googleBusy}
+                />
+              </div>
+              <div className="mt-5 flex items-center gap-3 text-[12px] font-medium tracking-wide text-fg-3 uppercase" aria-hidden>
+                <span className="h-px flex-1 bg-line" />
+                or with email
+                <span className="h-px flex-1 bg-line" />
+              </div>
+            </>
+          )}
+
+          <form onSubmit={submit} noValidate className={mode === 'reset' ? 'mt-6 space-y-4' : 'mt-5 space-y-4'}>
             {mode === 'signUp' && (
               <Field label="Name" optional>
                 {({ id }) => <IconInput id={id} icon={<User className="size-4" aria-hidden />} value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" maxLength={60} />}
@@ -190,7 +249,7 @@ export function AuthScreen() {
               </p>
             )}
 
-            <Button type="submit" variant="primary" size="lg" className="w-full" disabled={busy}>
+            <Button type="submit" variant="primary" size="lg" className="w-full" disabled={busy || googleBusy}>
               {busy ? 'Please wait…' : mode === 'signIn' ? 'Sign in' : mode === 'signUp' ? 'Create account' : 'Send reset link'}
             </Button>
           </form>

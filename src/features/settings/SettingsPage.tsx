@@ -303,6 +303,9 @@ function AccountCard() {
   const { user, signOut, sendPasswordReset } = useCloud();
   const toast = useToast();
   const [sending, setSending] = useState(false);
+  const providers = user.providerData.map((p) => p.providerId);
+  const hasPassword = providers.includes('password');
+  const method = hasPassword && providers.includes('google.com') ? 'Google or email and password' : hasPassword ? 'email and password' : providers.includes('google.com') ? 'Google' : 'Firebase Authentication';
 
   const reset = async () => {
     if (!user.email) return;
@@ -318,7 +321,7 @@ function AccountCard() {
   };
 
   return (
-    <Card title="Account" subtitle="Signed in with Firebase Authentication">
+    <Card title="Account" subtitle={`Signed in with ${method}`}>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
         <div className="flex min-w-0 flex-1 items-center gap-3">
           <span className="grid size-11 shrink-0 place-items-center rounded-full bg-teal/15 font-display text-base font-bold text-teal uppercase ring-1 ring-teal/25">
@@ -330,9 +333,12 @@ function AccountCard() {
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button size="sm" icon={<KeyRound className="size-3.5" />} onClick={reset} disabled={sending || !user.email}>
-            {sending ? 'Sending…' : 'Reset password'}
-          </Button>
+          {/* Google-only accounts have no password to reset. */}
+          {hasPassword && (
+            <Button size="sm" icon={<KeyRound className="size-3.5" />} onClick={reset} disabled={sending || !user.email}>
+              {sending ? 'Sending…' : 'Reset password'}
+            </Button>
+          )}
           <Button size="sm" variant="ghost" icon={<LogOut className="size-3.5" />} onClick={() => void signOut()}>
             Sign out
           </Button>

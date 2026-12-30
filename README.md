@@ -81,7 +81,7 @@ netlify/      Netlify Function (functions/api.ts) → server/web.ts, serving /ap
 | Service | Configuration |
 |---|---|
 | MongoDB Atlas | Project **Ledger Book**, free **M0** cluster `ledger-book` (AWS Mumbai). Database `ledger_book`. Database user `ledger_book_app` with **readWrite on `ledger_book` (and `ledger_book_test` for integration tests) only**. Network access: one IP address (/32), not 0.0.0.0/0. |
-| Firebase | Project **Ledger Book** (`ledger-book-e6786`, Spark plan, no Analytics, no Gemini). Web app *Ledger Book Web*. Email/password sign-in enabled. Authorized domains: `localhost` and the two Firebase domains. |
+| Firebase | Project **Ledger Book** (`ledger-book-e6786`, Spark plan, no Analytics, no Gemini). Web app *Ledger Book Web*. Email/password and Google sign-in enabled. Authorized domains: `localhost`, the two Firebase domains and `my-ledger-book.netlify.app`. |
 | Storage | Not enabled: new Storage buckets need the paid Blaze plan. `storage.rules` and `src/services/storage.ts` are ready (see below). |
 
 ### Environment variables
@@ -120,7 +120,7 @@ After signing in, if this browser still holds data from before accounts, a banne
 
 - `npm test`: the financial rules; token verification (tampered, expired, wrong project, wrong key); and API tests for authentication, validation, conflicts, duplicate-free import and **user isolation** (another user can't read, overwrite or delete your data).
 - `server/mongo.integration.test.ts`: runs against the real Atlas cluster (database `ledger_book_test`, random user IDs, cleaned up afterwards) once `MONGODB_URI` is set. It checks transactions, owner-scoped documents, conflicts, the unique recurring index and imports.
-- Emulator mode: the full sign-up, sign-in, sign-out and password reset flows plus every feature, with no cloud services involved. The emulator-only test accounts are listed in `.env.emulator`.
+- Emulator mode: the full sign-up, sign-in (email and Google), sign-out and password reset flows plus every feature, with no cloud services involved. The emulator shows its own fake Google account picker. The emulator-only test accounts are listed in `.env.emulator`.
 
 ### Deploying (Vercel)
 
@@ -143,7 +143,7 @@ The live site is **https://my-ledger-book.netlify.app**. `netlify.toml` builds `
    - To deploy on every push instead, connect the GitHub repository under Project configuration → Build & deploy.
 3. **Visitor access:** production is public; preview and draft deploys still require a Netlify team login.
 4. **Atlas network access:** Netlify Functions have no fixed outbound IPs (static IPs are Enterprise-only). Allowing `0.0.0.0/0` is the same deliberate trade-off as described for Vercel above.
-5. **Firebase:** email/password sign-in works on any domain. If you later add Google sign-in or email links, add `my-ledger-book.netlify.app` under Authentication → Settings → Authorized domains.
+5. **Firebase:** Google sign-in only works on authorized domains. `my-ledger-book.netlify.app` is already authorized; add any new domain (a custom domain, a Vercel URL) under Authentication → Settings → Authorized domains.
 
 ### Firebase Storage (later)
 
